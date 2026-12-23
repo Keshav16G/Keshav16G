@@ -2,10 +2,11 @@
 // GitHub runs this every night. If GitHub does not answer it stops with an
 // error and yesterday's picture stays on the page.
 import { writeFileSync } from 'node:fs';
-import { PULSE_CSS, wire } from './layout.mjs';
+import { DUST_CSS, dust } from './layout.mjs';
+import { ROBOT_CSS, flow, journey } from './robot.mjs';
 import { box } from './shapes.mjs';
 import { camera } from './space.mjs';
-import { WHITE, ember, slate, steel, svgPage, text } from './theme.mjs';
+import { SKY, WHITE, ember, slate, steel, svgPage, text } from './theme.mjs';
 
 const USER = process.env.PROFILE_USER ?? 'Keshav16G';
 const TIME_LIMIT_MS = 20_000;
@@ -46,7 +47,7 @@ function drawTowers(weeks, busiest) {
       const at = [(i - (WEEKS_SHOWN - 1) / 2) * CELL, tall / 2, (weekday - 3) * CELL];
       return view.solid(box({ at, size: [CELL - 4, tall, CELL - 4], material: PAINT[level] }));
     }).join('');
-    return `<g class="rise" style="animation-delay:${i * 60}ms">${towers}</g>`;
+    return `<g class="wave" style="animation-delay:${i * 130 - 9000}ms">${towers}</g>`;
   }).join('');
 }
 
@@ -54,21 +55,23 @@ function drawActivity({ totalContributions, weeks }, isPhone, still) {
   const days = weeks.flatMap((week) => week.contributionDays);
   const busiest = Math.max(1, ...days.map((day) => day.contributionCount));
   const figures = [[totalContributions, 'contributions this past year'], [longestStreak(days), 'days, longest streak'], [busiest, 'on the busiest day']];
-  const [width, height] = isPhone ? [420, 560] : [846, 430];
+  const [width, height] = isPhone ? [420, 640] : [846, 480];
   const figure = ([value, label], i) => {
-    const [x, y] = isPhone ? [44, 372 + i * 66] : [44, 138 + i * 96];
+    const [x, y] = isPhone ? [56, 444 + i * 62] : [44, 196 + i * 92];
     const size = isPhone ? 42 : 54;
     const besideNumber = x + String(value).length * size * 0.6 + 12;
     return text(x, y, size, value, { fill: WHITE, bold: true })
       + (isPhone ? text(besideNumber, y - 4, 18, label) : text(x, y + 27, 18, label));
   };
-  const spine = isPhone ? 'M14 0V560' : 'M423 0V22Q423 46 399 46H42Q18 46 18 70V360Q18 384 42 384H399Q423 384 423 408V430';
+  const path = isPhone ? flow([[24, 0], [24, height]]) : flow([[423, 0], [306, 200], [306, 330], [423, height]]);
+  const { track, bit } = journey(path, { still, scale: isPhone ? 0.5 : 0.85 });
+  const margin = isPhone ? 56 : 44;
   return svgPage({
-    width, height, title: `GitHub activity: ${figures.map((f) => f.join(' ')).join(', ')}`,
-    css: still ? '' : `${PULSE_CSS}.rise{animation:rise .8s cubic-bezier(.2,.8,.2,1) backwards}@keyframes rise{from{opacity:0;transform:translateY(-70px)}}`,
-    body: `${wire(spine, { still })}${figures.map(figure).join('')}
-<g transform="translate(${isPhone ? '222 200) scale(.82' : '586 245) scale(1.08'})">${drawTowers(weeks.slice(-WEEKS_SHOWN), busiest)}</g>
-${text(isPhone ? 44 : 802, isPhone ? 534 : 412, isPhone ? 16 : 16, `The last ${WEEKS_SHOWN} weeks, one tower per day`, { anchor: isPhone ? 'start' : 'end' })}`,
+    width, height, sky: SKY.slice(6, 8), title: `The city wakes up. GitHub activity: ${figures.map((f) => f.join(' ')).join(', ')}`,
+    css: still ? '' : `${ROBOT_CSS}${DUST_CSS}.wave{animation:wave 9s ease-in-out infinite}@keyframes wave{0%,14%,100%{transform:translateY(0)}7%{transform:translateY(-22px)}}`,
+    body: `${still ? '' : dust(width, height, 8)}${track}${text(margin, 52, isPhone ? 26 : 32, 'The city wakes up', { fill: WHITE, bold: true })}${text(margin, isPhone ? 80 : 84, 18, 'Each tower is one day on GitHub')}${figures.map(figure).join('')}
+<g transform="translate(${isPhone ? '236 260) scale(.78' : '600 285) scale(.98'})">${drawTowers(weeks.slice(-WEEKS_SHOWN), busiest)}</g>
+${text(isPhone ? margin : 802, isPhone ? 610 : 456, 16, `The last ${WEEKS_SHOWN} weeks`, { anchor: isPhone ? 'start' : 'end' })}${bit}`,
   });
 }
 

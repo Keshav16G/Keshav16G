@@ -55,6 +55,14 @@ function skin(rings, material, scale) {
   return faces;
 }
 
+/** The floating island a level stands on; top is the height of its surface. */
+export function island({ top, material, size: [w, d] = [270, 170] }) {
+  return [
+    ...box({ at: [0, top - 40, 0], size: [w * 0.86, 52, d * 0.86], narrow: 0.3, material }),
+    ...box({ at: [0, top - 7, 0], size: [w, 14, d], material }),
+  ];
+}
+
 /** A puffed-up heart; beat(t) is its size during the loop. */
 export function heart({ size, beat, material }) {
   const outline = Array.from({ length: 22 }, (_, i) => {

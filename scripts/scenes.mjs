@@ -1,8 +1,12 @@
 // The 3D scenes. Each is centred on 0,0; still = true gives one frame for
 // people who have asked their computer for less motion.
-import { box, boxEdges, gem, head, heart } from './shapes.mjs';
+import { box, boxEdges, gem, head, heart, island } from './shapes.mjs';
 import { camera, spin, sway } from './space.mjs';
-import { EMBER, ember, slate, steel } from './theme.mjs';
+import { LOOP_SECONDS, awake, whileAwake } from './story.mjs';
+import { EMBER, ember, rock, slate, steel, turning } from './theme.mjs';
+
+const levelCamera = (pose, still) => camera({ pose, seconds: LOOP_SECONDS, frames: 34, still });
+const litWhenAwake = turning(steel, ember, awake);
 
 /** The neural core: a glowing gem inside a turning shell of connected nodes. */
 export function neuralCore(still) {
@@ -28,62 +32,66 @@ ${inner.solid(gem({ radius: 74, material: ember }))}
 ${nodes.map((node, i) => shell.dot3d(node, isHot(i) ? 6.5 : 4, reach, isHot(i) ? '#ffb27a' : '#c9dbf5')).join('')}`;
 }
 
-/** Pages in a stack; the one that answers the question slides out. */
+/** Level 1. Bit asks a question and the page with the answer slides out. */
 export function documentStack(still) {
-  const view = camera({ pose: sway(-32, 14, 30), seconds: 10, still });
-  const [wide, deep, picked] = [170, 120, 3];
-  const slide = (t) => [Math.max(0, Math.sin(2 * Math.PI * t - 0.6)) * 78, 0, 0];
-  return Array.from({ length: 6 }, (_, i) => {
-    const y = -72 + i * 28;
+  const view = levelCamera(sway(-30, 12, 28), still);
+  const [wide, deep, picked] = [150, 104, 3];
+  const slide = (t) => [awake(t) * 54, 0, 0];
+  const pages = Array.from({ length: 6 }, (_, i) => {
+    const y = -62 + i * 25;
     const isPicked = i === picked;
-    const page = view.solid(box({ at: [0, y, 0], size: [wide, 9, deep], material: isPicked ? ember : steel, shift: isPicked ? slide : undefined }));
+    const page = view.solid(box({ at: [0, y, 0], size: [wide, 8, deep], material: isPicked ? litWhenAwake : steel, shift: isPicked ? slide : undefined }));
     if (i !== 5) return page;
-    const rows = [0.1, -0.12, -0.34].map((z, row) => [[-70, y + 5, z * deep], [row === 2 ? 10 : 70, y + 5, z * deep]]);
-    const heading = [[-70, y + 5, -0.36 * deep + 100], [40, y + 5, -0.36 * deep + 100]];
-    return page + view.lines([...rows, heading], 'stroke="#1b2638" stroke-width="5" stroke-linecap="round"');
+    const rows = [-0.3, -0.08, 0.14, 0.34].map((z, row) => [[-60, y + 5, z * deep], [row === 3 ? 8 : 60, y + 5, z * deep]]);
+    return page + view.lines(rows, 'stroke="#1b2638" stroke-width="5" stroke-linecap="round"');
   }).join('');
+  return view.solid(island({ top: -72, material: rock })) + pages;
 }
 
-/** Three people; those in the chosen shirt colour get a detection box. */
+/** Level 2. Bit scans the street; matching shirts light up and get a box. */
 export function shirtDetector(still) {
-  const view = camera({ pose: sway(-14, 20, 12), seconds: 11, still });
+  const view = levelCamera(sway(-12, 18, 14), still);
   const person = (x, z, isMatch) => view.solid([
-    ...box({ at: [x - 11, -72, z], size: [17, 62, 20], material: slate }),
-    ...box({ at: [x + 11, -72, z], size: [17, 62, 20], material: slate }),
-    ...box({ at: [x, -5, z], size: [56, 74, 32], narrow: 0.78, material: isMatch ? ember : steel }),
-    ...gem({ at: [x, 51, z], radius: 22, material: steel }),
+    ...box({ at: [x - 9, -52, z], size: [14, 48, 16], material: slate }),
+    ...box({ at: [x + 9, -52, z], size: [14, 48, 16], material: slate }),
+    ...box({ at: [x, 0, z], size: [46, 58, 26], narrow: 0.78, material: isMatch ? litWhenAwake : steel }),
+    ...gem({ at: [x, 44, z], radius: 18, material: steel }),
   ]);
-  const frame = (x, z) => view.lines(boxEdges({ at: [x, -12, z], size: [76, 196, 58] }), `stroke="${EMBER}" stroke-width="2"`);
-  return person(-98, -30, true) + frame(-98, -30) + person(98, -30, false) + person(0, 30, true) + frame(0, 30);
+  const frame = (x, z) => whileAwake(view.lines(boxEdges({ at: [x, -6, z], size: [64, 148, 46] }), `stroke="${EMBER}" stroke-width="2.2"`), still);
+  return view.solid(island({ top: -76, material: rock }))
+    + person(-82, -28, true) + frame(-82, -28) + person(82, -28, false) + person(0, 34, true) + frame(0, 34);
 }
 
-/** A beating heart with its trace running behind it. */
+/** Level 3. The heart is cold and still until Bit brings the spark. */
 export function beatingHeart(still) {
-  const thump = (t, when, size) => size * Math.exp(-(((t % 0.25) - when) ** 2) / 0.0006);
-  const beat = (t) => 1 + thump(t, 0.05, 0.1) + thump(t, 0.12, 0.05);
-  const view = camera({ pose: sway(0, 30, 12), seconds: 6, frames: 40, still });
-  const trace = 'M-190 0H-120l12-16 12 16h10l10 28 18-96 18 104 10-36H60l12-14 12 14H190';
-  return `<g fill="none" stroke-width="3" stroke-linejoin="round"><path d="${trace}" stroke="#2a3a55"/><path class="trace" pathLength="100" d="${trace}" stroke="#9fc0ee"/></g>
-${view.solid(heart({ size: 84, beat, material: ember }))}`;
+  const thump = (t, when, size) => size * Math.exp(-((((t * 9) % 1) - when) ** 2) / 0.012);
+  const beat = (t) => 1 + awake(t) * (thump(t, 0.3, 0.13) + thump(t, 0.62, 0.06));
+  const view = camera({ pose: sway(0, 28, 14), seconds: LOOP_SECONDS, frames: 54, still });
+  const trace = 'M-150 0H-104l11-14 11 14h9l9 25 16-86 16 93 9-32H52l11-13 11 13H150';
+  return `${view.solid(island({ top: -92, material: rock }))}
+${whileAwake(`<path class="trace" pathLength="100" d="${trace}" fill="none" stroke="#9fc0ee" stroke-width="3" stroke-linejoin="round"/>`, still)}
+${view.solid(heart({ size: 72, beat, material: litWhenAwake }))}`;
 }
 
-/** A head with a band of blocks closing over the eyes and nose. */
+/** Level 4. Bit calls the blocks in from all sides to hide the face. */
 export function maskedFace(still) {
-  const view = camera({ pose: sway(8, 26, 8), seconds: 10, still });
+  const view = levelCamera(sway(6, 22, 10), still);
   const blocks = [];
   for (let row = 0; row < 3; row += 1) {
     for (let column = 0; column < 4; column += 1) {
-      const order = (column * 3 + row * 5) % 7;
-      const shift = (t) => [0, 0, 14 * Math.sin(2 * Math.PI * (t + order / 7))];
-      blocks.push(...box({
-        at: [-36 + column * 24, 34 - row * 24, 98], size: [21, 21, 12], shift, material: ember,
-      }));
+      const [sideways, up] = [(column - 1.5) * 46, (1 - row) * 34 + 22];
+      const shift = (t) => [sideways, up, 40].map((v) => v * (1 - awake(t)));
+      blocks.push(...box({ at: [-36 + column * 24, 50 - row * 24, 84], size: [21, 21, 12], shift, material: ember }));
     }
   }
+  const raised = head({ material: steel }).map((side) => ({ ...side, points: side.points.map(([x, y, z]) => [x * 0.86, y * 0.86 + 16, z * 0.86]), heart: [0, 16, 0] }));
   return view.solid([
-    ...box({ at: [0, -112, -8], size: [168, 34, 62], narrow: 1.1, material: slate }),
-    ...box({ at: [0, -80, -8], size: [46, 40, 46], material: slate }),
-    ...head({ material: steel }), ...blocks]);
+    ...island({ top: -92, material: rock }),
+    ...box({ at: [0, -80, -6], size: [138, 24, 52], narrow: 1.08, material: slate }),
+    ...box({ at: [0, -56, -6], size: [40, 28, 40], material: slate }), ...raised, ...blocks]);
 }
 
-export const TRACE_CSS = '.trace{stroke-dasharray:22 100;animation:trace 1.5s linear infinite}@keyframes trace{from{stroke-dashoffset:22}to{stroke-dashoffset:-100}}';
+/** The sun at the end of the story: the core from the first picture, risen. */
+export const risingSun = (still) => camera({ pose: spin(20), seconds: 40, frames: 28, still }).solid(gem({ radius: 128, material: ember }));
+
+export const TRACE_CSS = '.trace{stroke-dasharray:22 100;animation:trace 1.2s linear infinite}@keyframes trace{from{stroke-dashoffset:22}to{stroke-dashoffset:-100}}';

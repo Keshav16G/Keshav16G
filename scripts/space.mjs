@@ -1,6 +1,8 @@
 // A small 3D renderer. GitHub allows no scripts in a README, so every frame is
 // worked out here (camera, light, hidden faces) and saved inside the SVG.
 
+import { STILL_MOMENT } from './story.mjs';
+
 const LENS = 900;
 const LAMP = unit([-0.45, 0.75, 0.6]);
 
@@ -26,7 +28,7 @@ export const spin = (pitch) => (t) => ({ yaw: 360 * t, pitch });
 export const sway = (yaw, reach, pitch) => (t) => ({ yaw: yaw + reach * Math.sin(2 * Math.PI * t), pitch });
 
 export function camera({ pose, seconds, frames = 20, still = false }) {
-  const times = still ? [0.12] : Array.from({ length: frames + 1 }, (_, i) => i / frames);
+  const times = still ? [STILL_MOMENT] : Array.from({ length: frames + 1 }, (_, i) => i / frames);
   const at = (points, t) => (typeof points === 'function' ? points(t) : points);
 
   function animate(attribute, values, isStep = false) {
@@ -45,7 +47,7 @@ export function camera({ pose, seconds, frames = 20, still = false }) {
       const light = Math.max(0, dot(normal, LAMP)) * 0.85 + 0.12;
       return {
         path: corners.map((corner) => flatten(corner).join()).join(' '),
-        fill: material(Math.min(1, light)),
+        fill: material(Math.min(1, light), t),
         isSeen: dot(normal, minus([0, 0, LENS], centre)) > 0,
       };
     });
